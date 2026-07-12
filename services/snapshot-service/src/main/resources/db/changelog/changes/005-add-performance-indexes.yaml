@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-performance-indexes
+      author: web-snapshot
+      changes:
+        - createIndex:
+            indexName: idx_snapshot_jobs_schedulable
+            tableName: snapshot_jobs
+            columns:
+              - column:
+                  name: active
+              - column:
+                  name: status
+              - column:
+                  name: next_scan_at
+        - createIndex:
+            indexName: idx_snapshot_jobs_in_progress_updated
+            tableName: snapshot_jobs
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: updated_at
+        - createIndex:
+            indexName: idx_snapshots_job_id_captured_at
+            tableName: snapshots
+            columns:
+              - column:
+                  name: job_id
+              - column:
+                  name: captured_at

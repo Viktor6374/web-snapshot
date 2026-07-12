@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-snapshot-job-completion-fields
+      author: web-snapshot
+      changes:
+        - addColumn:
+            tableName: snapshot_jobs
+            columns:
+              - column:
+                  name: finished_at
+                  type: timestamp with time zone
+              - column:
+                  name: error_message
+                  type: varchar(2048)

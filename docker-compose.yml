@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: web-snapshot-postgres
+    environment:
+      POSTGRES_DB: web_snapshot
+      POSTGRES_USER: websnapshot
+      POSTGRES_PASSWORD: websnapshot
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U websnapshot -d web_snapshot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  snapshot-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/snapshot-service/Dockerfile
+    container_name: web-snapshot-snapshot-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/web_snapshot
+      SPRING_DATASOURCE_USERNAME: websnapshot
+      SPRING_DATASOURCE_PASSWORD: websnapshot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  fetcher-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/fetcher-service/Dockerfile
+    container_name: web-snapshot-fetcher-service
+    ports:
+      - "8082:8082"
+
+  diff-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/diff-service/Dockerfile
+    container_name: web-snapshot-diff-service
+    environment:
+      APP_SERVICES_SNAPSHOT_URL: http://snapshot-service:8081
+    depends_on:
+      - snapshot-service
+    ports:
+      - "8083:8083"
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/gateway-service/Dockerfile
+    container_name: web-snapshot-gateway-service
+    environment:
+      APP_SERVICES_SNAPSHOT_URL: http://snapshot-service:8081
+      APP_SERVICES_FETCHER_URL: http://fetcher-service:8082
+      APP_SERVICES_DIFF_URL: http://diff-service:8083
+    depends_on:
+      - snapshot-service
+      - fetcher-service
+      - diff-service
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:

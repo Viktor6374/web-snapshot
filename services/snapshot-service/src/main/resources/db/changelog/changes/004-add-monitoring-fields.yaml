@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-add-monitoring-fields
+      author: web-snapshot
+      changes:
+        - addColumn:
+            tableName: snapshot_jobs
+            columns:
+              - column:
+                  name: scan_interval
+                  type: varchar(32)
+                  defaultValue: PT1H
+                  constraints:
+                    nullable: false
+              - column:
+                  name: next_scan_at
+                  type: timestamp with time zone
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_successful_scan_at
+                  type: timestamp with time zone
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: snapshots
+            columns:
+              - column:
+                  name: job_id
+                  type: uuid
+              - column:
+                  name: content_hash
+                  type: varchar(64)
+                  defaultValue: unknown
+                  constraints:
+                    nullable: false
